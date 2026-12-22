@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>滴速测试</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;width:100%;overflow:hidden}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",Arial,sans-serif;background:#b4d4fe;transition:background-color .4s;-webkit-font-smoothing:antialiased}
+.pages{width:100%;height:200%;display:flex;flex-direction:column;will-change:transform}
+.pages.anim{transition:transform .4s}
+.pages.up{transform:translateY(-50%)}
+.page{width:100%;height:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:20px;overflow:hidden}
+#bd{width:100%;height:100%;border:0;outline:0;background:transparent;color:#fff;font-family:inherit;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;text-align:center;transition:color .3s}
+.big{font-size:64px;letter-spacing:6px;line-height:1.1;color:inherit}
+.sub{font-size:18px;font-weight:600;margin-top:16px;opacity:.9;line-height:1.7;color:inherit}
+.sub b{font-size:26px;font-weight:800}
+#bd.dark .big,#bd.dark .sub{color:#16202e}
+#resultPage{color:#fff;position:relative;overflow:hidden;font-weight:800}
+.whiten{position:absolute;left:0;top:0;width:100%;height:0;background:#fff;z-index:1;pointer-events:none}
+#resultPage.lit .whiten{animation:down var(--dur,60s) linear forwards}
+@keyframes down{from{height:0}to{height:100%}}
+.res-inner{position:relative;z-index:2;width:100%;max-width:360px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;padding-bottom:20px}
+.res-title,.res-big,.res-grid .k,.res-grid .v,.dur{color:inherit;transition:color .2s}
+.res-title{font-size:18px;font-weight:800;letter-spacing:6px;line-height:1.1;opacity:.9;text-align:center;margin-bottom:12px}
+.res-big{font-size:26px;font-weight:800;line-height:1.1;text-align:center;letter-spacing:6px}
+.res-big b{display:block;font-size:64px;font-weight:800;line-height:1.1;margin-top:6px;letter-spacing:6px}
+.res-grid{display:flex;justify-content:space-between;gap:14px;margin-top:26px;padding:14px 18px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);border-radius:16px;transition:background .4s,border-color .4s}
+.res-grid.dark{background:#f1f6ff;border-color:#dbe7f3}
+.res-grid>div{flex:1;text-align:center}
+.res-grid .k{font-size:18px;font-weight:600;letter-spacing:3px;line-height:1.1;opacity:.9;margin-bottom:8px}
+.res-grid .v{font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:2px}
+.vol-row{margin-top:18px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:10px 14px;transition:background .4s,border-color .4s}
+.vol-row.dark{background:#f1f6ff;border-color:#dbe7f3}
+.vol-row input{width:96px;border:0;border-radius:10px;padding:10px;font-size:26px;font-weight:800;font-family:inherit;text-align:center;background:rgba(255,255,255,.94);color:#16202e;outline:0;font-variant-numeric:tabular-nums;letter-spacing:2px}
+.vol-row span{font-size:18px;font-weight:600;letter-spacing:3px;line-height:1.1}
+.dur{margin-top:18px;text-align:center;font-size:18px;font-weight:600;letter-spacing:3px;line-height:1.1;opacity:.9}
+.dur b{display:block;margin-top:6px;font-size:26px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums;line-height:1.1}
+.res-title.dark,.res-big.dark,.res-grid .k.dark,.res-grid .v.dark,.dur.dark,.vol-row.dark span{color:#16202e}
+.flip-btn{position:absolute;left:50%;bottom:26px;width:46px;height:46px;margin-left:-23px;border-radius:50%;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;z-index:25;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;animation:bob 2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+.flip-btn svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.flip-btn.up svg{transform:rotate(180deg)}
+.res-inner .flip-btn.up{position:relative;left:auto;bottom:auto;margin:22px auto 0}
+#resetBtn{position:fixed;right:14px;bottom:26px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 3px 10px rgba(0,0,0,.1);cursor:pointer;z-index:26;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:transform .1s}
+#resetBtn:active{transform:scale(.92)}
+#resetBtn svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#corner,#helpBtn{position:fixed;top:14px;width:40px;height:40px;border-radius:50%;border:2px solid rgba(37,99,235,.35);background:rgba(255,255,255,.85);box-shadow:0 3px 10px rgba(0,0,0,.12);cursor:pointer;z-index:30;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+#corner{right:14px}
+#helpBtn{left:14px;font-size:13px;font-weight:700;color:#2563eb;font-family:inherit}
+#corner svg{width:21px;height:21px;fill:#b4d4fe}
+#helpPanel,#panel{position:fixed;top:62px;background:#fff;box-shadow:0 8px 26px rgba(20,50,100,.22);display:none;z-index:30}
+#helpPanel{left:14px;padding:14px 16px;width:230px;font-size:13px;color:#334155;line-height:1.75}
+#panel{right:14px;padding:10px;width:196px}
+#helpPanel.open,#panel.open{display:block}
+#helpPanel .h{font-weight:700;color:#16202e;margin-bottom:6px;font-size:13.5px}
+#helpPanel ol{padding-left:18px;margin:0}
+#helpPanel li{margin-bottom:4px}
+#helpPanel .tip{color:#64748b;font-size:12px;margin-top:8px;border-top:1px solid #eef2f7;padding-top:8px}
+#panel .title{font-size:12px;color:#6b7a8d;margin:2px 2px 8px}
+#panel .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#panel .sw{width:36px;height:36px;border:2px solid #e3e9f0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,border-color .2s}
+#panel .sw:active{transform:scale(.9)}
+#panel .sw.on{border-color:#16202e;box-shadow:0 0 0 2px #fff inset}
+#panel .row{display:flex;align-items:center;gap:8px;margin-top:10px}
+#panel .row label{font-size:12px;color:#6b7a8d}
+#panel input[type=color]{flex:1;height:32px;border:1px solid #e3e9f0;padding:0;background:#fff;cursor:pointer}
+#panel input[type=range]{flex:1}
+</style>
+</head>
+<body>
+<div class="pages" id="pages">
+  <div class="page">
+    <button id="bd"><div class="big">滴 +1</div><div class="sub" id="out"></div></button>
+    <div class="flip-btn" id="downArrow"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+  </div>
+  <div class="page" id="resultPage">
+    <div class="whiten"></div>
+    <div class="res-inner" id="resInner">
+      <div class="res-title">测量结果</div>
+      <div class="res-big" id="resDrops">—</div>
+      <div class="res-grid" id="resGrid">
+        <div><div class="k">单滴间隔</div><div class="v" id="resSec">—</div></div>
+        <div><div class="k">流量</div><div class="v" id="resFlow">—</div></div>
+      </div>
+      <div class="vol-row" id="volRow"><input id="wv" type="number" inputmode="decimal" placeholder="70"><span>mL 要打的水量</span></div>
+      <div class="dur" id="durAnchor">预计打完需要<b id="resDur">—</b></div>
+      <div class="flip-btn up" id="upArrow"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+    </div>
+  </div>
+</div>
+<button id="resetBtn" title="清除重置"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
+<div id="corner" title="调整背景颜色"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></div>
+<button id="helpBtn" title="使用说明">?</button>
+<div id="helpPanel">
+  <div class="h">使用说明</div>
+  <ol>
+    <li>看滴壶，每落下 1 滴点一下「滴 +1」。</li>
+    <li>第 1 下记为起点，之后每滴一下自动算间隔与流量。</li>
+    <li>上下滑动、滚轮，或点底部玻璃箭头翻页，倒计时不中断。</li>
+    <li>结果页倒计时并同步向下变白，文字随白色覆盖自动变黑。</li>
+    <li>点右上角圆标可换背景颜色，右下角可清除重置。</li>
+  </ol>
+  <div class="tip">建议测 ≥10 滴或 ≥30 秒，时间越长误差越小。</div>
+</div>
+<div id="panel">
+  <div class="title">背景颜色</div>
+  <div class="swatches">
+    <div class="sw on" data-c="#b4d4fe" style="background:#b4d4fe"></div>
+    <div class="sw" data-c="#eff6ff" style="background:#eff6ff"></div>
+    <div class="sw" data-c="#dbeafe" style="background:#dbeafe"></div>
+    <div class="sw" data-c="#e0f2fe" style="background:#e0f2fe"></div>
+    <div class="sw" data-c="#ecfdf5" style="background:#ecfdf5"></div>
+    <div class="sw" data-c="#fefce8" style="background:#fefce8"></div>
+    <div class="sw" data-c="#f5f3ff" style="background:#f5f3ff"></div>
+    <div class="sw" data-c="#ffffff" style="background:#ffffff"></div>
+  </div>
+  <div class="row"><label>自定义</label><input type="color" id="picker" value="#b4d4fe"></div>
+  <div class="row"><label>浅→深</label><input type="range" id="light" min="70" max="100" value="100"></div>
+</div>
+<script>
+(function(){
+  var F=20,$=function(id){return document.getElementById(id)};
+  var bd=$('bd'),out=$('out'),resDrops=$('resDrops'),resSec=$('resSec'),resFlow=$('resFlow'),resDur=$('resDur'),
+      wv=$('wv'),pages=$('pages'),resultPage=$('resultPage'),
+      resGrid=$('resGrid'),volRow=$('volRow'),first=null,last=null,drops=0,
+      current=0,dragging=false,startY=0,startOffset=0,curOffset=0,moved=false,lock=false,
+      countdownTimer=null,countdownEnd=0,colorRaf=null,whitenDuration=0,whitenStart=0,
+      currentBg='#b4d4fe',lastRenderedDrops=-1;
+
+  var textEls=$('resInner').querySelectorAll('.res-title,.res-big,.res-grid .k,.res-grid .v,.dur');
+
+  function calcFlow(){
+    if(drops<2||first===null||last===null)return null;
+    var sec=(last-first)/1000;
+    if(sec<=0)return null;
+    var spd=sec/(drops-1);
+    return{spd:spd,flow:(60/spd)/F*60};
+  }
+  function render(){
+    if(drops<2){out.innerHTML='';return;}
+    var r=calcFlow();if(!r){out.innerHTML='';return;}
+    out.innerHTML='已计 <b>'+drops+'</b> 滴<br>'+r.spd.toFixed(2)+' 秒/滴　'+r.flow.toFixed(1)+' mL/h';
+  }
+  function stopCountdown(){if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}}
+  function fmtDur(sec){
+    if(sec<0)sec=0;
+    var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=Math.floor(sec%60);
+    if(h>0)return h+' 小时 '+m+' 分钟';
+    if(m>0)return m+' 分钟 '+s+' 秒';
+    return s+' 秒';
+  }
+  function isLight(hex){
+    var r=parseInt(hex.substr(1,2),16),g=parseInt(hex.substr(3,2),16),b=parseInt(hex.substr(5,2),16);
+    return (0.299*r+0.587*g+0.114*b)>230;
+  }
+  function setText(dark){
+    Array.prototype.forEach.call(textEls,function(el){el.classList.toggle('dark',dark);});
+    resGrid.classList.toggle('dark',dark);
+    volRow.classList.toggle('dark',dark);
+  }
+  function stopWhitenAnim(){
+    if(colorRaf){cancelAnimationFrame(colorRaf);colorRaf=null;}
+    resultPage.classList.remove('lit');
+    resultPage.style.setProperty('--dur','0s');
+  }
+  function updateTextByWhiten(){
+    if(!resultPage.classList.contains('lit'))return;
+    var now=performance.now();
+    var ratio=whitenDuration>0?Math.min(1,(now-whitenStart)/(whitenDuration*1000)):1;
+    var coverH=ratio*resultPage.clientHeight;
+    var pageTop=resultPage.getBoundingClientRect().top;
+    Array.prototype.forEach.call(textEls,function(el){
+      var r=el.getBoundingClientRect();
+      el.classList.toggle('dark',(r.top+r.height/2-pageTop)<=coverH);
+    });
+    var gr=resGrid.getBoundingClientRect();
+    resGrid.classList.toggle('dark',(gr.top+gr.height/2-pageTop)<=coverH);
+    var vr=volRow.getBoundingClientRect();
+    volRow.classList.toggle('dark',(vr.top+vr.height/2-pageTop)<=coverH);
+    if(ratio<1)colorRaf=requestAnimationFrame(updateTextByWhiten);else colorRaf=null;
+  }
+  function playWhiten(durationSec){
+    stopWhitenAnim();
+    if(isLight(currentBg)){setText(true);return;}
+    resultPage.style.setProperty('--dur',durationSec+'s');
+    setText(false);
+    void resultPage.offsetWidth;
+    resultPage.classList.add('lit');
+    whitenDuration=durationSec;whitenStart=performance.now();
+    colorRaf=requestAnimationFrame(updateTextByWhiten);
+  }
+  function resetResult(){
+    stopCountdown();stopWhitenAnim();
+    resDrops.textContent='—';resSec.textContent='—';resFlow.textContent='—';resDur.textContent='—';
+    setText(isLight(currentBg));
+  }
+  function renderResult(){
+    stopCountdown();
+    lastRenderedDrops=drops;
+    if(drops<2){resetResult();return;}
+    var r=calcFlow();if(!r)return;
+    resDrops.innerHTML='已计 <b>'+drops+'</b> 滴';
+    resSec.textContent=r.spd.toFixed(2)+' 秒';
+    resFlow.textContent=r.flow.toFixed(1)+' mL/h';
+    var v=parseFloat(wv.value);
+    if(v>0&&r.flow>0){
+      var totalSec=v/r.flow*3600;
+      countdownEnd=Date.now()+totalSec*1000;
+      resDur.textContent=fmtDur(totalSec);
+      playWhiten(totalSec);
+      countdownTimer=setInterval(function(){
+        var remain=(countdownEnd-Date.now())/1000;
+        if(remain<=0){resDur.textContent='0 秒';stopCountdown();return;}
+        resDur.textContent=fmtDur(remain);
+      },200);
+    }else{
+      resDur.textContent='—';stopWhitenAnim();
+      setText(isLight(currentBg));
+    }
+  }
+  bd.onclick=function(){
+    var now=Date.now();
+    if(first===null){first=now;drops=1;out.innerHTML='已计 <b>1</b> 滴<br>再滴一下开始计算…';return;}
+    drops++;last=now;render();
+  };
+  function goNext(){
+    pages.classList.add('anim','up');pages.style.transform='';current=1;
+    if(countdownTimer && lastRenderedDrops===drops)return;
+    renderResult();
+  }
+  function goPrev(){
+    pages.classList.add('anim');pages.classList.remove('up');pages.style.transform='';current=0;
+  }
+  $('downArrow').onclick=function(e){e.stopPropagation();goNext();};
+  $('upArrow').onclick=function(e){e.stopPropagation();goPrev();};
+
+  function resetAll(){
+    stopCountdown();stopWhitenAnim();
+    first=null;last=null;drops=0;
+    out.innerHTML='';
+    resDrops.textContent='—';resSec.textContent='—';resFlow.textContent='—';resDur.textContent='—';
+    wv.value='';
+    lastRenderedDrops=-1;
+    if(current===1){current=0;pages.classList.add('anim');pages.classList.remove('up');pages.style.transform='';}
+    setText(isLight(currentBg));
+  }
+  $('resetBtn').onclick=function(e){e.stopPropagation();resetAll();};
+
+  function shouldIgnore(t){while(t&&t!==document.body){if(t.id==='panel'||t.id==='helpPanel'||t.id==='corner'||t.id==='helpBtn'||t.id==='resetBtn'||t.tagName==='INPUT')return true;t=t.parentNode;}return false;}
+  function onStart(y,target){
+    if(shouldIgnore(target))return;
+    dragging=true;moved=false;startY=y;startOffset=current===1?-window.innerHeight:0;
+    pages.classList.remove('anim');
+  }
+  function onMove(y){
+    if(!dragging)return;
+    var dy=y-startY;if(Math.abs(dy)>5)moved=true;
+    var t=startOffset+dy,ph=window.innerHeight;
+    if(t>0)t*=0.25;if(t<-ph)t=-ph+(t+ph)*0.25;
+    pages.style.transform='translateY('+t+'px)';curOffset=t;
+  }
+  function onEnd(){
+    if(!dragging)return;
+    dragging=false;pages.classList.add('anim');
+    var th=window.innerHeight*0.22;
+    if(current===0){if(curOffset<-th)goNext();else pages.style.transform='';}
+    else{if(curOffset>-window.innerHeight+th)goPrev();else pages.style.transform='';}
+  }
+  document.addEventListener('touchstart',function(e){onStart(e.touches[0].clientY,e.target);},{passive:true});
+  document.addEventListener('touchmove',function(e){if(dragging)e.preventDefault();onMove(e.touches[0].clientY);},{passive:false});
+  document.addEventListener('touchend',onEnd,{passive:true});
+  document.addEventListener('mousedown',function(e){onStart(e.clientY,e.target);});
+  document.addEventListener('mousemove',function(e){onMove(e.clientY);});
+  document.addEventListener('mouseup',onEnd);
+  document.addEventListener('wheel',function(e){
+    if(shouldIgnore(e.target))return;
+    e.preventDefault();if(lock)return;
+    if(e.deltaY>8&&current===0){lock=true;goNext();setTimeout(function(){lock=false;},450);}
+    else if(e.deltaY<-8&&current===1){lock=true;goPrev();setTimeout(function(){lock=false;},450);}
+  },{passive:false});
+  wv.oninput=renderResult;
+
+  function applyBg(hex){
+    currentBg=hex;
+    document.body.style.backgroundColor=hex;
+    var light=isLight(hex);
+    bd.classList.toggle('dark',light);
+    if(light){stopWhitenAnim();setText(true);}
+    else if(countdownTimer){
+      var remain=(countdownEnd-Date.now())/1000;
+      if(remain>0)playWhiten(remain);
+      else{stopWhitenAnim();setText(true);}
+    } else setText(false);
+  }
+  function setBg(hex){$('picker').value=hex;$('light').value=100;applyBg(hex);}
+  var corner=$('corner'),panel=$('panel'),helpBtn=$('helpBtn'),helpPanel=$('helpPanel');
+  corner.onclick=function(e){e.stopPropagation();panel.classList.toggle('open');helpPanel.classList.remove('open');};
+  panel.onclick=function(e){e.stopPropagation();};
+  helpBtn.onclick=function(e){e.stopPropagation();helpPanel.classList.toggle('open');panel.classList.remove('open');};
+  helpPanel.onclick=function(e){e.stopPropagation();};
+  Array.prototype.forEach.call(document.querySelectorAll('.sw'),function(sw){
+    sw.onclick=function(){
+      Array.prototype.forEach.call(document.querySelectorAll('.sw'),function(s){s.classList.remove('on');});
+      sw.classList.add('on');setBg(sw.getAttribute('data-c'));
+    };
+  });
+  $('picker').oninput=function(){setBg(this.value);};
+  $('light').oninput=function(){
+    var h=$('picker').value||'#b4d4fe';
+    var r=parseInt(h.substr(1,2),16),g=parseInt(h.substr(3,2),16),b=parseInt(h.substr(5,2),16);
+    var k=this.value/100;
+    applyBg('#'+[r,g,b].map(function(x){return('0'+Math.round(x*k).toString(16)).slice(-2);}).join(''));
+  };
+  document.addEventListener('click',function(){panel.classList.remove('open');helpPanel.classList.remove('open');});
+  applyBg('#b4d4fe');
+})();
+</script>
+</body>
+</html>
